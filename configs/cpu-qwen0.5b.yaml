@@ -1,0 +1,19 @@
+# Runs on a laptop/desktop CPU (measured: ~50 s per 4-example batch on a 4-core i7-6700).
+# This is the configuration behind the committed results in results/.
+model: Qwen/Qwen2.5-0.5B-Instruct
+output_dir: runs/qwen0.5b-lora
+max_seq_len: 1024
+max_dev_examples: 48
+
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: all-linear   # q,k,v,o,gate,up,down projections
+
+epochs: 2
+batch_size: 4
+grad_accum: 4                # effective batch 16 -> 63 optimizer steps over 500 abstracts
+lr: 2.0e-4
+warmup_ratio: 0.05
+eval_every: 20
+log_every: 1

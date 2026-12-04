@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "llm-finetuning-medical-extraction"
+version = "0.1.0"
+description = "LoRA fine-tuning of a small open LLM for biomedical entity and relation extraction to JSON, benchmarked against zero- and few-shot prompting on BC5CDR."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "delowarcse" }]
+keywords = ["llm", "fine-tuning", "lora", "qlora", "peft", "information-extraction", "biomedical-nlp"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "torch>=2.2",
+  "transformers>=4.56",
+  "peft>=0.13",
+  "numpy>=1.26",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# 4-bit QLoRA on NVIDIA GPUs.
+qlora = ["bitsandbytes>=0.43"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+medextract = "medextract.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/medextract"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

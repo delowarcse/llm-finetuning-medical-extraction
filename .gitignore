@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+
+# Downloaded corpus and generated splits (re-create with `medextract prepare`)
+data/raw/
+data/processed/
+
+# Model weights and checkpoints
+runs/
+*.safetensors
+*.bin
+
+# Per-document predictions are large; the summary in results/ is committed
+results/preds/
