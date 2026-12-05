@@ -22,8 +22,51 @@ Target: {"chemicals": ["Lidocaine"],
 
 ## Results
 
-_The CPU benchmark (`scripts/run_cpu_benchmark.sh`) is running; measured results will be added here
-when it completes. No numbers are shown until they have been measured._
+Measured on 200 BC5CDR test abstracts, the same documents for every system. F1 with 95%
+bootstrap confidence intervals. Base model: Qwen2.5-0.5B-Instruct. Training: LoRA, 2 epochs over
+the 498 usable training abstracts, about 4 hours on a 4-core desktop CPU (no GPU).
+
+| System | Chemical F1 | Disease F1 | Relation F1 | Valid JSON | Hallucinated names |
+|---|---|---|---|---|---|
+| Zero-shot prompting | 0.484 (0.430-0.526) | 0.274 (0.240-0.309) | 0.161 (0.121-0.210) | 99.0% | 6.9% |
+| Few-shot prompting (2 examples) | 0.357 (0.299-0.412) | 0.237 (0.210-0.265) | 0.151 (0.112-0.195) | 91.5% | 5.6% |
+| **LoRA fine-tuned** | **0.761** (0.725-0.794) | **0.642** (0.610-0.671) | **0.364** (0.313-0.420) | 96.5% | 5.4% |
+
+The fine-tuned model beats both prompting baselines on every field, with paired bootstrap
+p < 0.001 in each case (the smallest value 2,000 resamples can show). Full tables, including
+precision/recall and the error lists, are in [`results/results.md`](results/results.md); the
+training curve is in [`results/training/`](results/training/) (dev loss 0.580 -> 0.236).
+
+| System | Chemical P / R | Disease P / R | Relation P / R | Entities predicted per abstract |
+|---|---|---|---|---|
+| Zero-shot | 0.727 / 0.362 | 0.598 / 0.178 | 0.190 / 0.140 | 3.1 |
+| Few-shot | 0.845 / 0.226 | 0.500 / 0.155 | 0.194 / 0.123 | 2.4 |
+| LoRA | 0.853 / 0.686 | 0.656 / 0.629 | 0.538 / 0.275 | 7.5 |
+
+Gold abstracts contain 8.2 entities on average.
+
+**What the numbers say**
+
+- **Prompting fails on recall, not precision.** The prompted model's chemical precision is
+  already 0.73-0.85; it simply lists too little (3.1 of 8.2 entities). Fine-tuning mostly teaches
+  *coverage* (what counts as an entity in this annotation scheme), raising disease recall from
+  0.18 to 0.63 at equal or better precision.
+- **Few-shot made things worse here, and the reason is instructive.** The two examples are the
+  shortest training abstracts with a relation, chosen to keep the prompt cheap; each has 3
+  entities. The model imitates that length and predicts 2.4 entities per abstract. In-context
+  examples teach output style as much as the task, so a few-shot baseline is only as good as its
+  examples.
+- **Relations remain the hard part.** Relation precision rose from 0.19 to 0.54 but recall is
+  0.28: when the model names a relation it is usually right, but it still misses most gold
+  relations. Relations require document-level reasoning, which is where a 0.5B model trained on
+  500 documents is weakest and where a larger base model should help most (not yet measured).
+- **The remaining invalid outputs are all repetition loops.** Every invalid fine-tuned output
+  repeats one entity until the 512-token limit ("renal damage", "renal damage", ...). This is a
+  greedy-decoding failure, not a format failure, and a repetition penalty or de-duplicating
+  constrained decoding should remove most of it.
+- **Most frequent errors** are annotation-scheme boundaries: generic words the annotators tagged
+  ("toxicity", "cancer", "sodium") are missed, and outcome words they did not tag ("death",
+  "injury") are predicted.
 
 ## What is in the repository
 
@@ -120,6 +163,8 @@ System differences use a paired bootstrap on the same documents (2,000 resamples
 
 - The committed numbers use 200 of the 500 test abstracts, to keep a CPU run under a working day.
   The confidence intervals reflect that sample size.
+- Greedy decoding occasionally loops (3.5% of fine-tuned outputs); no repetition penalty was used,
+  so that all three systems decode identically.
 - One base model and one LoRA configuration. Rank, learning rate and epochs were not tuned; the
   GPU config is untested.
 - Entity matching is exact after normalisation. A prediction of "renal failure" for gold "acute
